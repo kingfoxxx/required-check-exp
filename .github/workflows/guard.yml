@@ -1,0 +1,32 @@
+name: Guard
+
+on:
+  pull_request_target:
+    branches:
+      - main
+  pull_request_review:
+    types:
+      - submitted
+      - dismissed
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    name: Guard check
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Which copy ran
+        run: echo "WORKFLOW_COPY=main-v1 event=${{ github.event_name }} sha=${{ github.sha }} ref=${{ github.ref }}"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+      - name: Guard
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 guard.py
