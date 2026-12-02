@@ -16,12 +16,12 @@ permissions:
 jobs:
   guard:
     name: Guard check
-    if: github.event.pull_request.base.ref == 'main'
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Which copy ran
-        run: echo "WORKFLOW_COPY=main-v1 event=${{ github.event_name }} sha=${{ github.sha }} ref=${{ github.ref }}"
+        run: echo "WORKFLOW_COPY=main-v2 event=${{ github.event_name }}"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ github.event.pull_request.base.ref }}
@@ -30,3 +30,21 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python3 guard.py
+
+  ask-again:
+    name: Ask the check again
+    if: github.event_name == 'pull_request_review' && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run the latest target run for this head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          run_id=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs?event=pull_request_target&head_sha=$HEAD_SHA" \
+            --jq '[.workflow_runs[] | select(.path==".github/workflows/guard.yml")][0].id')
+          echo "re-running $run_id"
+          gh api -X POST "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/rerun"
