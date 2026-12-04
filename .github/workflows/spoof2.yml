@@ -1,0 +1,13 @@
+name: Spoof2
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  spoof:
+    name: Guard check
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "FORGED by a PR-added workflow at a new path"
